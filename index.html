@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ Симулятор Електронебезпеки</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #e8f0f8;
+    --panel: #f2f7fc;
+    --border: #b0cce8;
+    --accent: #0077cc;
+    --danger: #dd2200;
+    --warn: #e07700;
+    --safe: #00995a;
+    --critical: #cc0055;
+    --text: #1a3a55;
+    --dim: #6a90b0;
+    --glow: 0 0 20px rgba(0,119,204,0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* DISCLAIMER */
+  #disclaimer {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(20,40,70,0.88);
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(6px);
+  }
+  .disclaimer-box {
+    border: 3px solid var(--danger);
+    background: #fff5f2;
+    max-width: 640px;
+    padding: 40px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 0 60px rgba(255,51,0,0.5), inset 0 0 40px rgba(255,51,0,0.05);
+    animation: disclaimerPulse 2s ease-in-out infinite;
+  }
+  @keyframes disclaimerPulse {
+    0%,100% { box-shadow: 0 0 60px rgba(255,51,0,0.5); }
+    50% { box-shadow: 0 0 100px rgba(255,51,0,0.8); }
+  }
+  .disclaimer-box h1 {
+    font-family: 'Orbitron', monospace;
+    color: var(--danger);
+    font-size: 1.6rem;
+    margin-bottom: 12px;
+    letter-spacing: 3px;
+  }
+  .disclaimer-box .warning-icon {
+    font-size: 4rem;
+    display: block;
+    margin-bottom: 16px;
+    animation: shake 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes shake {
+    0% { transform: rotate(-3deg); }
+    100% { transform: rotate(3deg); }
+  }
+  .disclaimer-box p {
+    color: #7a3010;
+    line-height: 1.7;
+    font-size: 1rem;
+    margin-bottom: 28px;
+  }
+  .disclaimer-box button {
+    background: var(--danger);
+    color: white;
+    border: none;
+    padding: 14px 36px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .disclaimer-box button:hover {
+    background: #cc0000;
+    box-shadow: 0 0 30px rgba(255,51,0,0.8);
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: linear-gradient(90deg, #d8eaf8, #eaf3fc, #d8eaf8);
+    box-shadow: 0 2px 8px rgba(0,100,200,0.08);
+  }
+  header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.3rem;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-shadow: var(--glow);
+  }
+  .header-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--warn);
+    border: 1px solid var(--warn);
+    padding: 3px 10px;
+    letter-spacing: 2px;
+  }
+
+  /* LAYOUT */
+  .app {
+    display: grid;
+    grid-template-columns: 300px 1fr 280px;
+    height: calc(100vh - 57px);
+  }
+
+  /* PANELS */
+  .panel {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .panel:last-child { border-right: none; border-left: 1px solid var(--border); }
+
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+  }
+
+  /* BODY CANVAS */
+  .body-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at center, #ddeeff 0%, #c8dff5 70%);
+    position: relative;
+    overflow: hidden;
+  }
+  .body-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,100,200,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,100,200,0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  #bodyCanvas {
+    cursor: crosshair;
+    filter: drop-shadow(0 0 10px rgba(0,170,255,0.2));
+  }
+
+  .canvas-hint {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--dim);
+    margin-top: 12px;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  /* CONTROLS */
+  .control-group {
+    margin-bottom: 24px;
+  }
+  .control-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--dim);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  /* PATH SELECTOR */
+  .path-btn {
+    display: block;
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.85rem;
+    text-align: left;
+    transition: all 0.2s;
+    position: relative;
+    box-shadow: 0 1px 4px rgba(0,80,160,0.07);
+  }
+  .path-btn:hover { border-color: var(--accent); background: #edf5ff; color: var(--accent); }
+  .path-btn.active {
+    border-color: var(--accent);
+    background: #dceeff;
+    color: var(--accent);
+    box-shadow: 0 2px 8px rgba(0,119,204,0.18);
+    font-weight: 600;
+  }
+  .path-btn .danger-dot {
+    float: right;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-top: 3px;
+  }
+  .dot-high { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+  .dot-medium { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .dot-critical { background: var(--critical); box-shadow: 0 0 6px var(--critical); animation: critPulse 0.8s infinite; }
+  .dot-low { background: #88cc00; box-shadow: 0 0 6px #88cc00; }
+  @keyframes critPulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* SLIDERS */
+  .slider-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+  }
+  .slider-val {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    font-size: 0.85rem;
+    min-width: 80px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    outline: none;
+    margin: 10px 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* TOGGLE BUTTONS */
+  .toggle-group {
+    display: flex;
+    gap: 0;
+    margin-top: 8px;
+  }
+  .toggle-btn {
+    flex: 1;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    padding: 9px 6px;
+    cursor: pointer;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.78rem;
+    transition: all 0.2s;
+  }
+  .toggle-btn:first-child { border-right: none; }
+  .toggle-btn.active {
+    background: #dceeff;
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* OHM DISPLAY */
+  .ohm-display {
+    background: #e4eff8;
+    border: 1px solid var(--border);
+    padding: 16px;
+    margin-top: 10px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .ohm-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid #c0d8ee;
+    font-size: 0.82rem;
+  }
+  .ohm-row:last-child { border-bottom: none; }
+  .ohm-label { color: var(--dim); }
+  .ohm-val { color: var(--accent); font-weight: bold; }
+  .ohm-val.danger { color: var(--danger); }
+  .ohm-val.warn { color: var(--warn); }
+  .ohm-val.safe { color: var(--safe); }
+
+  /* RISK METER */
+  #riskMeter {
+    margin-bottom: 24px;
+  }
+  .risk-bar-container {
+    height: 24px;
+    background: #ddeaf5;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .risk-bar {
+    height: 100%;
+    transition: width 0.5s ease, background 0.5s ease;
+    position: relative;
+  }
+  .risk-bar::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: white;
+    box-shadow: 0 0 10px white;
+  }
+  .risk-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--dim);
+    letter-spacing: 1px;
+  }
+
+  /* EFFECTS PANEL */
+  .effect-card {
+    border: 1px solid var(--border);
+    padding: 12px;
+    margin-bottom: 10px;
+    transition: all 0.3s;
+    opacity: 0.35;
+    position: relative;
+    overflow: hidden;
+  }
+  .effect-card.active {
+    opacity: 1;
+    border-color: var(--danger);
+    box-shadow: 0 0 15px rgba(255,51,0,0.2);
+  }
+  .effect-card.active::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,51,0,0.03);
+    animation: effectFlash 1.5s ease-in-out infinite;
+  }
+  @keyframes effectFlash {
+    0%,100%{opacity:0} 50%{opacity:1}
+  }
+  .effect-icon { font-size: 1.4rem; margin-bottom: 6px; }
+  .effect-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    color: var(--danger);
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+  }
+  .effect-desc {
+    font-size: 0.78rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* CURRENT INFO */
+  .path-info {
+    border: 1px solid var(--border);
+    padding: 14px;
+    background: #e4eff8;
+    margin-bottom: 16px;
+  }
+  .path-info-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .path-info-desc {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  /* RESET BTN */
+  .reset-btn {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    padding: 10px;
+    cursor: pointer;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    margin-top: 16px;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #edf5ff;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #ddeaf5; }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- DISCLAIMER -->
+<div id="disclaimer">
+  <div class="disclaimer-box">
+    <span class="warning-icon">⚡</span>
+    <h1>⚠ УВАГА</h1>
+    <p>
+      Ця симуляція створена <strong>виключно з освітньою метою</strong> для вивчення
+      основ електробезпеки та закону Ома.<br><br>
+      <strong style="color:#ff6644">Електричний струм є смертельно небезпечним.</strong><br>
+      Ніколи не намагайтеся відтворити ці сценарії в реальному житті.
+      Будь-яка робота з електрикою повинна виконуватись
+      кваліфікованими спеціалістами з дотриманням усіх норм безпеки.
+    </p>
+    <button onclick="document.getElementById('disclaimer').style.display='none'">
+      Я РОЗУМІЮ — ПРОДОВЖИТИ
+    </button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <span style="font-size:1.4rem">⚡</span>
+  <h1>ЕЛЕКТРО-СИМУЛЯТОР</h1>
+  <span class="header-badge">ОСВІТНЯ ВЕРСІЯ</span>
+  <span style="margin-left:auto; font-family:'Share Tech Mono',monospace; font-size:0.7rem; color:var(--dim)">I = U / R</span>
+</header>
+
+<!-- MAIN APP -->
+<div class="app">
+
+  <!-- LEFT PANEL -->
+  <div class="panel">
+    <div class="panel-title">⚡ Шлях струму</div>
+
+    <div class="control-group">
+      <div class="control-label">Оберіть петлю струму</div>
+      <button class="path-btn" onclick="selectPath('hand-hand')" id="path-hand-hand">
+        Рука → Рука
+        <span class="danger-dot dot-high"></span>
+      </button>
+      <button class="path-btn" onclick="selectPath('right-leg')" id="path-right-leg">
+        Права рука → Нога
+        <span class="danger-dot dot-medium"></span>
+      </button>
+      <button class="path-btn" onclick="selectPath('left-leg')" id="path-left-leg">
+        Ліва рука → Нога
+        <span class="danger-dot dot-critical"></span>
+      </button>
+      <button class="path-btn" onclick="selectPath('leg-leg')" id="path-leg-leg">
+        Нога → Нога
+        <span class="danger-dot dot-low"></span>
+      </button>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Напруга (Вольт)</div>
+      <div class="slider-row">
+        <span style="font-size:0.75rem;color:var(--dim)">12V</span>
+        <span class="slider-val" id="voltageVal">220 В</span>
+        <span style="font-size:0.75rem;color:var(--dim)">10kV</span>
+      </div>
+      <input type="range" id="voltageSlider" min="12" max="10000" value="220" oninput="updateCalc()">
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Стан шкіри</div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="skin-dry" onclick="setSkin('dry')">🧱 Суха / Ороговіла</button>
+        <button class="toggle-btn" id="skin-wet" onclick="setSkin('wet')">💧 Волога / Пітна</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Взуття</div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="shoe-rubber" onclick="setShoe('rubber')">🥾 Гумові підошви</button>
+        <button class="toggle-btn" id="shoe-bare" onclick="setShoe('bare')">🦶 Босоніж / Волога підлога</button>
+      </div>
+    </div>
+
+    <!-- OHM CALCULATOR -->
+    <div class="panel-title" style="margin-top:8px">🔢 Закон Ома</div>
+    <div class="ohm-display">
+      <div class="ohm-row">
+        <span class="ohm-label">U (Напруга)</span>
+        <span class="ohm-val" id="ohm-u">220 В</span>
+      </div>
+      <div class="ohm-row">
+        <span class="ohm-label">R (Опір тіла)</span>
+        <span class="ohm-val" id="ohm-r">100 000 Ом</span>
+      </div>
+      <div class="ohm-row">
+        <span class="ohm-label">I = U/R</span>
+        <span class="ohm-val" id="ohm-i">0.002 А</span>
+      </div>
+      <div class="ohm-row" style="border-top:1px solid #1a3a5c; margin-top:6px; padding-top:10px">
+        <span class="ohm-label">Рівень ураження</span>
+        <span class="ohm-val" id="ohm-level">Відчутно</span>
+      </div>
+    </div>
+
+    <button class="reset-btn" onclick="resetAll()">↺ СКИНУТИ ВСЕ</button>
+  </div>
+
+  <!-- CENTER: BODY CANVAS -->
+  <div class="body-container">
+    <canvas id="bodyCanvas" width="380" height="560"></canvas>
+    <div class="canvas-hint" id="canvasHint">Оберіть шлях струму на панелі ліворуч</div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel">
+    <div class="panel-title">📊 Індикатор ризику</div>
+
+    <div id="riskMeter">
+      <div class="risk-labels">
+        <span>БЕЗПЕЧНО</span>
+        <span>НЕБЕЗПЕЧНО</span>
+        <span>СМЕРТЬ</span>
+      </div>
+      <div class="risk-bar-container">
+        <div class="risk-bar" id="riskBar" style="width:5%; background: var(--safe)"></div>
+      </div>
+      <div style="text-align:center; font-family:'Orbitron',monospace; font-size:0.85rem; letter-spacing:2px; color:var(--safe)" id="riskLabel">
+        БЕЗ ШЛЯХУ
+      </div>
+    </div>
+
+    <!-- PATH INFO -->
+    <div class="panel-title">📋 Інформація про шлях</div>
+    <div class="path-info" id="pathInfoBox">
+      <div class="path-info-name">ШЛЯХ НЕ ОБРАНО</div>
+      <div class="path-info-desc" style="color:var(--dim)">
+        Оберіть петлю струму на лівій панелі для перегляду детального аналізу небезпеки.
+      </div>
+    </div>
+
+    <!-- ORGAN EFFECTS -->
+    <div class="panel-title">🫀 Зони ураження</div>
+
+    <div class="effect-card" id="eff-heart">
+      <div class="effect-icon">❤️</div>
+      <div class="effect-name">СЕРЦЕ</div>
+      <div class="effect-desc">Фібриляція шлуночків — хаотичне скорочення серцевого м'яза. Летальний наслідок без негайної дефібриляції.</div>
+    </div>
+
+    <div class="effect-card" id="eff-lungs">
+      <div class="effect-icon">🫁</div>
+      <div class="effect-name">ЛЕГЕНІ / ДІАФРАГМА</div>
+      <div class="effect-desc">Тетанічний спазм дихальної мускулатури. Зупинка дихання навіть після припинення впливу струму.</div>
+    </div>
+
+    <div class="effect-card" id="eff-muscles">
+      <div class="effect-icon">💪</div>
+      <div class="effect-name">М'ЯЗИ</div>
+      <div class="effect-desc">Ефект «приморожування» — тетанічне скорочення. Неможливо розтиснути руку та відпустити провідник.</div>
+    </div>
+
+    <div class="effect-card" id="eff-nervous">
+      <div class="effect-icon">🧠</div>
+      <div class="effect-name">НЕРВОВА СИСТЕМА</div>
+      <div class="effect-desc">Порушення провідності нервових волокон, опіки тканин у місцях входу/виходу струму.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('bodyCanvas');
+const ctx = canvas.getContext('2d');
+
+// State
+let currentPath = null;
+let skinType = 'dry';
+let shoeType = 'rubber';
+let animFrame = null;
+let heartPhase = 0;
+let currentMa = 0;
+
+// Path definitions
+const pathData = {
+  'hand-hand': {
+    name: 'ВЕРХНЯ ПЕТЛЯ: Рука → Рука',
+    level: 'Висока небезпека',
+    levelColor: '#ff3300',
+    risk: 82,
+    desc: 'Струм проходить безпосередньо через серце та легені. Найбільш вірогідна фібриляція шлуночків та зупинка дихання. Навіть короткочасний вплив є критичним.',
+    organs: ['heart', 'lungs', 'muscles'],
+    effects: ['eff-heart', 'eff-lungs', 'eff-muscles'],
+    pathPoints: [{x:100,y:185}, {x:68,y:195}, {x:60,y:230}, {x:72,y:265},
+                 {x:120,y:270}, {x:160,y:255}, {x:190,y:250}, {x:220,y:253},
+                 {x:262,y:267}, {x:310,y:265}, {x:320,y:228}, {x:313,y:194}, {x:282,y:184}],
+    startLabel: 'ВХІД\n(L. рука)', endLabel: 'ВИХІД\n(P. рука)',
+    startPoint: {x:80, y:240}, endPoint: {x:305, y:240},
+    colorRgb: '255,51,0'
+  },
+  'right-leg': {
+    name: 'ВЕЛИКА ПЕТЛЯ: Права рука → Нога',
+    level: 'Середня небезпека',
+    levelColor: '#ff9900',
+    risk: 62,
+    desc: 'Шлях через серце менш прямий — правий бік. Струм охоплює серце, легені та черевну порожнину. Все одно вкрай небезпечна ситуація.',
+    organs: ['heart', 'muscles', 'nervous'],
+    effects: ['eff-heart', 'eff-muscles', 'eff-nervous'],
+    pathPoints: [{x:282,y:184}, {x:310,y:200}, {x:318,y:240}, {x:305,y:300},
+                 {x:270,y:350}, {x:245,y:400}, {x:230,y:450}, {x:222,y:490},
+                 {x:218,y:520}],
+    startLabel: 'ВХІД\n(P. рука)', endLabel: 'ВИХІД\n(П. нога)',
+    startPoint: {x:305, y:240}, endPoint: {x:218, y:520},
+    colorRgb: '255,153,0'
+  },
+  'left-leg': {
+    name: 'ВЕЛИКА ПЕТЛЯ: Ліва рука → Нога',
+    level: 'КРИТИЧНА НЕБЕЗПЕКА',
+    levelColor: '#ff0066',
+    risk: 97,
+    desc: 'Найнебезпечніший шлях. Серце знаходиться майже на прямій лінії між лівою рукою та правою ногою. Практично гарантована фібриляція при будь-якому відчутному струмі.',
+    organs: ['heart', 'lungs', 'muscles', 'nervous'],
+    effects: ['eff-heart', 'eff-lungs', 'eff-muscles', 'eff-nervous'],
+    pathPoints: [{x:100,y:185}, {x:72,y:200}, {x:65,y:240}, {x:78,y:300},
+                 {x:110,y:350}, {x:135,y:400}, {x:148,y:450}, {x:155,y:490},
+                 {x:160,y:520}],
+    startLabel: 'ВХІД\n(Л. рука)', endLabel: 'ВИХІД\n(Л. нога)',
+    startPoint: {x:78, y:240}, endPoint: {x:160, y:520},
+    colorRgb: '255,0,102'
+  },
+  'leg-leg': {
+    name: 'НИЖНЯ ПЕТЛЯ: Нога → Нога',
+    level: 'Нижча небезпека',
+    levelColor: '#88cc00',
+    risk: 28,
+    desc: 'Струм проходить через нижні кінцівки, минаючи життєво важливі органи. Основна небезпека — падіння та ураження м\'язів ніг. Крокова напруга при аваріях ЛЕП.',
+    organs: ['muscles'],
+    effects: ['eff-muscles', 'eff-nervous'],
+    pathPoints: [{x:160,y:480}, {x:158,y:510}, {x:162,y:525}, {x:170,y:510},
+                 {x:185,y:500}, {x:205,y:500}, {x:220,y:510}, {x:228,y:525}, {x:225,y:510}, {x:222,y:480}],
+    startLabel: 'ВХІД\n(Л. нога)', endLabel: 'ВИХІД\n(П. нога)',
+    startPoint: {x:162, y:510}, endPoint: {x:225, y:510},
+    colorRgb: '136,204,0'
+  }
+};
+
+function drawBody() {
+  const c = ctx;
+  c.clearRect(0, 0, canvas.width, canvas.height);
+
+  const cx = 192;
+
+  // Glow base for body
+  c.save();
+  c.shadowBlur = 20;
+  c.shadowColor = 'rgba(0,100,180,0.18)';
+
+  // --- HEAD ---
+  c.beginPath();
+  c.ellipse(cx, 60, 35, 42, 0, 0, Math.PI*2);
+  c.fillStyle = '#90bedd';
+  c.fill();
+  c.strokeStyle = '#5590bb';
+  c.lineWidth = 1.5;
+  c.stroke();
+
+  // Neck
+  c.beginPath();
+  c.rect(cx-13, 96, 26, 22);
+  c.fill(); c.stroke();
+
+  // --- TORSO ---
+  c.beginPath();
+  c.moveTo(cx-55, 118);
+  c.lineTo(cx+55, 118);
+  c.lineTo(cx+60, 250);
+  c.lineTo(cx+45, 310);
+  c.lineTo(cx-45, 310);
+  c.lineTo(cx-60, 250);
+  c.closePath();
+  c.fill(); c.stroke();
+
+  // --- SHOULDERS / ARMS ---
+  // Left shoulder
+  c.beginPath();
+  c.ellipse(cx-68, 125, 20, 14, -0.3, 0, Math.PI*2);
+  c.fill(); c.stroke();
+  // Left upper arm
+  c.beginPath();
+  c.moveTo(cx-55, 118); c.lineTo(cx-82, 180); c.lineTo(cx-72, 185); c.lineTo(cx-48, 122);
+  c.fill(); c.stroke();
+  // Left forearm
+  c.beginPath();
+  c.moveTo(cx-82, 180); c.lineTo(cx-95, 245); c.lineTo(cx-84, 248); c.lineTo(cx-72, 184);
+  c.fill(); c.stroke();
+  // Left hand
+  c.beginPath();
+  c.ellipse(cx-90, 260, 16, 11, 0.3, 0, Math.PI*2);
+  c.fill(); c.stroke();
+
+  // Right shoulder
+  c.beginPath();
+  c.ellipse(cx+68, 125, 20, 14, 0.3, 0, Math.PI*2);
+  c.fill(); c.stroke();
+  // Right upper arm
+  c.beginPath();
+  c.moveTo(cx+55, 118); c.lineTo(cx+82, 180); c.lineTo(cx+72, 185); c.lineTo(cx+48, 122);
+  c.fill(); c.stroke();
+  // Right forearm
+  c.beginPath();
+  c.moveTo(cx+82, 180); c.lineTo(cx+95, 245); c.lineTo(cx+84, 248); c.lineTo(cx+72, 184);
+  c.fill(); c.stroke();
+  // Right hand
+  c.beginPath();
+  c.ellipse(cx+90, 260, 16, 11, -0.3, 0, Math.PI*2);
+  c.fill(); c.stroke();
+
+  // --- PELVIS ---
+  c.beginPath();
+  c.ellipse(cx, 318, 48, 16, 0, 0, Math.PI*2);
+  c.fill(); c.stroke();
+
+  // --- LEGS ---
+  // Left upper leg
+  c.beginPath();
+  c.moveTo(cx-15, 310); c.lineTo(cx-45, 310); c.lineTo(cx-48, 400); c.lineTo(cx-30, 402); c.lineTo(cx-12, 314);
+  c.fill(); c.stroke();
+  // Left lower leg
+  c.beginPath();
+  c.moveTo(cx-48, 400); c.lineTo(cx-52, 490); c.lineTo(cx-36, 492); c.lineTo(cx-30, 402);
+  c.fill(); c.stroke();
+  // Left foot
+  c.beginPath();
+  c.moveTo(cx-52, 490); c.lineTo(cx-65, 510); c.lineTo(cx-32, 510); c.lineTo(cx-36, 492);
+  c.fill(); c.stroke();
+
+  // Right upper leg
+  c.beginPath();
+  c.moveTo(cx+15, 310); c.lineTo(cx+45, 310); c.lineTo(cx+48, 400); c.lineTo(cx+30, 402); c.lineTo(cx+12, 314);
+  c.fill(); c.stroke();
+  // Right lower leg
+  c.beginPath();
+  c.moveTo(cx+48, 400); c.lineTo(cx+52, 490); c.lineTo(cx+36, 492); c.lineTo(cx+30, 402);
+  c.fill(); c.stroke();
+  // Right foot
+  c.beginPath();
+  c.moveTo(cx+52, 490); c.lineTo(cx+65, 510); c.lineTo(cx+32, 510); c.lineTo(cx+36, 492);
+  c.fill(); c.stroke();
+
+  c.restore();
+
+  // --- INTERNAL ORGANS (subtle) ---
+  // Heart
+  drawOrgan(cx-15, 160, 'heart', false);
+  // Lungs
+  drawOrgan(cx, 158, 'lungs', false);
+}
+
+let heartBeat = 0;
+let fibMode = false;
+
+function drawOrgan(x, y, type, highlight) {
+  const c = ctx;
+  if (type === 'heart') {
+    const pulse = fibMode
+      ? Math.sin(heartPhase * 8) * 4
+      : Math.sin(heartPhase * 2) * 1.5;
+    const scale = highlight ? 1 + pulse * 0.08 : 0.8;
+    c.save();
+    c.translate(x, y);
+    c.scale(scale, scale);
+    c.beginPath();
+    c.arc(-6, -5, 10, Math.PI, 0);
+    c.arc(6, -5, 10, Math.PI, 0);
+    c.lineTo(0, 14);
+    c.closePath();
+    if (highlight) {
+      const r = fibMode ? Math.abs(Math.sin(heartPhase * 6)) : 0.7 + 0.3 * Math.sin(heartPhase * 2);
+      c.fillStyle = `rgba(255, ${Math.floor(30*r)}, ${Math.floor(30*r)}, 0.85)`;
+      c.shadowBlur = fibMode ? 20 + pulse * 3 : 12;
+      c.shadowColor = fibMode ? '#ff0066' : '#ff3300';
+    } else {
+      c.fillStyle = 'rgba(180,40,40,0.18)';
+    }
+    c.fill();
+    c.restore();
+  } else if (type === 'lungs') {
+    c.save();
+    c.globalAlpha = highlight ? 0.75 : 0.12;
+    const breathe = highlight ? Math.abs(Math.sin(heartPhase * 0.5)) * 5 : 0;
+    // Left lung
+    c.beginPath();
+    c.ellipse(x - 28, y + 10, 18 + breathe * 0.5, 30 + breathe, 0.2, 0, Math.PI*2);
+    c.fillStyle = highlight ? '#4488ff' : '#2244aa';
+    c.shadowBlur = highlight ? 15 : 0;
+    c.shadowColor = '#4488ff';
+    c.fill();
+    // Right lung
+    c.beginPath();
+    c.ellipse(x + 28, y + 10, 18 + breathe * 0.5, 30 + breathe, -0.2, 0, Math.PI*2);
+    c.fill();
+    c.restore();
+  }
+}
+
+function drawCurrentPath(pd, time) {
+  const c = ctx;
+  const pts = pd.pathPoints;
+  const rgb = pd.colorRgb;
+  const speed = 0.003;
+  const t = (time * speed) % 1;
+
+  // Draw base path
+  c.beginPath();
+  c.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    c.lineTo(pts[i].x, pts[i].y);
+  }
+  c.strokeStyle = `rgba(${rgb},0.2)`;
+  c.lineWidth = 6;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.stroke();
+
+  // Animated dashes
+  const totalLen = getPathLength(pts);
+  const dashLen = totalLen * 0.12;
+  const offset = t * totalLen;
+
+  c.save();
+  c.beginPath();
+  c.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+
+  const dashGrad = c.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length-1].x, pts[pts.length-1].y);
+  dashGrad.addColorStop(0, `rgba(${rgb},0)`);
+  dashGrad.addColorStop(0.4, `rgba(${rgb},1)`);
+  dashGrad.addColorStop(1, `rgba(${rgb},0.4)`);
+  c.strokeStyle = `rgba(${rgb},0.9)`;
+  c.lineWidth = 4;
+  c.setLineDash([dashLen, totalLen - dashLen]);
+  c.lineDashOffset = -offset;
+  c.shadowBlur = 20;
+  c.shadowColor = `rgba(${rgb},0.8)`;
+  c.stroke();
+  c.restore();
+
+  // Entry/Exit markers
+  drawContactPoint(pts[0].x, pts[0].y, `rgba(${rgb},1)`, '⚡ ВХІД');
+  drawContactPoint(pts[pts.length-1].x, pts[pts.length-1].y, `rgba(${rgb},1)`, '⚡ ВИХІД');
+}
+
+function drawContactPoint(x, y, color, label) {
+  const c = ctx;
+  c.save();
+  c.beginPath();
+  c.arc(x, y, 8, 0, Math.PI*2);
+  c.fillStyle = color;
+  c.shadowBlur = 20;
+  c.shadowColor = color;
+  c.fill();
+  c.beginPath();
+  c.arc(x, y, 14, 0, Math.PI*2);
+  c.strokeStyle = color;
+  c.lineWidth = 1.5;
+  c.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(heartPhase * 3));
+  c.stroke();
+  c.restore();
+
+  c.save();
+  c.font = 'bold 9px "Share Tech Mono"';
+  c.fillStyle = color;
+  c.shadowBlur = 6;
+  c.shadowColor = color;
+  const lx = x < 192 ? x - 6 : x + 6;
+  const anchor = x < 192 ? 'right' : 'left';
+  c.textAlign = anchor;
+  c.fillText(label, lx, y - 14);
+  c.restore();
+}
+
+function getPathLength(pts) {
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i].x - pts[i-1].x;
+    const dy = pts[i].y - pts[i-1].y;
+    len += Math.sqrt(dx*dx + dy*dy);
+  }
+  return len;
+}
+
+let startTime = null;
+function animate(ts) {
+  if (!startTime) startTime = ts;
+  const elapsed = ts - startTime;
+  heartPhase = elapsed * 0.004;
+
+  drawBody();
+
+  if (currentPath) {
+    const pd = pathData[currentPath];
+
+    // Draw organs
+    if (pd.organs.includes('heart')) drawOrgan(192-15, 160, 'heart', true);
+    if (pd.organs.includes('lungs')) drawOrgan(192, 158, 'lungs', true);
+
+    drawCurrentPath(pd, elapsed);
+  } else {
+    // idle heart
+    drawOrgan(192-15, 160, 'heart', false);
+  }
+
+  animFrame = requestAnimationFrame(animate);
+}
+
+// Start animation
+requestAnimationFrame(animate);
+
+// --- STATE MANAGEMENT ---
+
+function selectPath(pathId) {
+  currentPath = pathId;
+  document.querySelectorAll('.path-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('path-' + pathId).classList.add('active');
+
+  const pd = pathData[pathId];
+
+  // Update path info
+  document.getElementById('pathInfoBox').innerHTML = `
+    <div class="path-info-name" style="color:${pd.levelColor}">${pd.name}</div>
+    <div style="font-family:'Orbitron',monospace;font-size:0.65rem;color:${pd.levelColor};margin-bottom:8px;letter-spacing:2px">${pd.level}</div>
+    <div class="path-info-desc">${pd.desc}</div>
+  `;
+
+  // Update effects
+  document.querySelectorAll('.effect-card').forEach(el => el.classList.remove('active'));
+  pd.effects.forEach(id => document.getElementById(id).classList.add('active'));
+
+  // Fib mode for critical
+  fibMode = pathId === 'left-leg' || pathId === 'hand-hand';
+
+  updateCalc();
+  document.getElementById('canvasHint').textContent = `Петля: ${pd.name.split(':')[0]}`;
+}
+
+function setSkin(type) {
+  skinType = type;
+  document.getElementById('skin-dry').classList.toggle('active', type === 'dry');
+  document.getElementById('skin-wet').classList.toggle('active', type === 'wet');
+  updateCalc();
+}
+
+function setShoe(type) {
+  shoeType = type;
+  document.getElementById('shoe-rubber').classList.toggle('active', type === 'rubber');
+  document.getElementById('shoe-bare').classList.toggle('active', type === 'bare');
+  updateCalc();
+}
+
+function updateCalc() {
+  const voltage = parseInt(document.getElementById('voltageSlider').value);
+  document.getElementById('voltageVal').textContent = voltage + ' В';
+
+  // Resistance calculation
+  let R = skinType === 'dry' ? 100000 : 1000;
+  if (shoeType === 'rubber') R += 50000;
+  if (shoeType === 'bare') R = Math.max(R - 500, 300);
+
+  const I = voltage / R;
+  const Ima = I * 1000;
+
+  // Format
+  const rStr = R >= 1000 ? (R/1000).toFixed(0) + ' кОм' : R + ' Ом';
+  const iStr = Ima < 1 ? Ima.toFixed(1) + ' мА' : (I * 1000).toFixed(0) + ' мА';
+
+  document.getElementById('ohm-u').textContent = voltage + ' В';
+  document.getElementById('ohm-r').textContent = rStr;
+  document.getElementById('ohm-i').textContent = iStr;
+
+  // Risk level
+  let levelStr, levelClass, riskPct;
+  if (Ima < 1) { levelStr = 'Не відчутно'; levelClass = 'safe'; riskPct = 2; }
+  else if (Ima < 5) { levelStr = 'Відчутно'; levelClass = 'safe'; riskPct = 12; }
+  else if (Ima < 15) { levelStr = 'Болісно'; levelClass = 'warn'; riskPct = 28; }
+  else if (Ima < 25) { levelStr = '⚠ Небезпечно'; levelClass = 'warn'; riskPct = 48; }
+  else if (Ima < 50) { levelStr = '🔴 Критично'; levelClass = 'danger'; riskPct = 68; }
+  else if (Ima < 100) { levelStr = '☠ Смертельно'; levelClass = 'danger'; riskPct = 85; }
+  else { levelStr = '☠ ЛЕТАЛЬНО'; levelClass = 'danger'; riskPct = 98; }
+
+  const el = document.getElementById('ohm-level');
+  el.textContent = levelStr;
+  el.className = 'ohm-val ' + levelClass;
+
+  // Update risk bar
+  const pathBonus = currentPath ? {
+    'hand-hand': 20, 'left-leg': 25, 'right-leg': 10, 'leg-leg': -15
+  }[currentPath] : 0;
+
+  let finalRisk = Math.min(99, riskPct + pathBonus);
+
+  const bar = document.getElementById('riskBar');
+  const riskLabel = document.getElementById('riskLabel');
+  bar.style.width = finalRisk + '%';
+
+  let barColor, labelText, labelColor;
+  if (finalRisk < 20) { barColor = '#00ff88'; labelText = 'БЕЗПЕЧНО'; labelColor = '#00ff88'; }
+  else if (finalRisk < 45) { barColor = '#ffcc00'; labelText = '⚠ НЕБЕЗПЕКА'; labelColor = '#ffcc00'; }
+  else if (finalRisk < 70) { barColor = '#ff6600'; labelText = '🔴 ВИСОКА НЕБЕЗПЕКА'; labelColor = '#ff6600'; }
+  else { barColor = '#ff0066'; labelText = '☠ СМЕРТЕЛЬНА НЕБЕЗПЕКА'; labelColor = '#ff0066'; }
+
+  bar.style.background = `linear-gradient(90deg, #00ff88, ${barColor})`;
+  riskLabel.textContent = labelText;
+  riskLabel.style.color = labelColor;
+}
+
+function resetAll() {
+  currentPath = null;
+  fibMode = false;
+  skinType = 'dry';
+  shoeType = 'rubber';
+
+  document.querySelectorAll('.path-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.effect-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('skin-dry').classList.add('active');
+  document.getElementById('skin-wet').classList.remove('active');
+  document.getElementById('shoe-rubber').classList.add('active');
+  document.getElementById('shoe-bare').classList.remove('active');
+  document.getElementById('voltageSlider').value = 220;
+  document.getElementById('pathInfoBox').innerHTML = `
+    <div class="path-info-name">ШЛЯХ НЕ ОБРАНО</div>
+    <div class="path-info-desc" style="color:var(--dim)">Оберіть петлю струму на лівій панелі для перегляду детального аналізу небезпеки.</div>
+  `;
+  document.getElementById('canvasHint').textContent = 'Оберіть шлях струму на панелі ліворуч';
+  updateCalc();
+}
+
+// Init
+updateCalc();
+</script>
+</body>
+</html>
